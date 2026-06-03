@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  FUNCIONARIO
+  CLIENTE
+}
+
+model Usuario {
+  id              Int        @id @default(autoincrement())
+  nome            String
+  email           String     @unique
+  senha           String
+  role            Role       @default(CLIENTE)
+  dataCriacao     DateTime   @default(now())
+  resetToken      String?
+  resetTokenExp   DateTime?
+  ingressos       Ingresso[]
+  pedidos         Pedido[]
+}
+
+model Genero {
+  id     Int     @id @default(autoincrement())
+  nome   String  @unique
+  filmes Filme[]
+}
+
+model Filme {
+  id                 Int       @id @default(autoincrement())
+  titulo             String
+  sinopse            String?
+  classificacaoEtaria String
+  duracao            Int       // duracao em minutos
+  elenco             String?
+  dataInicioExibicao DateTime?
+  dataFinalExibicao  DateTime?
+  generoId           Int
+  genero             Genero    @relation(fields: [generoId], references: [id])
+  sessoes            Sessao[]
+}
+
+model Sala {
+  id         Int      @id @default(autoincrement())
+  numero     Int      @unique
+  capacidade Int
+  poltronas  Int[]
+  sessoes    Sessao[]
+}
+
+model Sessao {
+  id              Int       @id @default(autoincrement())
+  horarioExibicao DateTime
+  filmeId         Int
+  salaId          Int
+  valorIngresso   Float
+  filme           Filme     @relation(fields: [filmeId], references: [id])
+  sala            Sala      @relation(fields: [salaId], references: [id])
+  ingressos       Ingresso[]
+}
+
+model Ingresso {
+  id           Int              @id @default(autoincrement())
+  valorInteira Float
+  valorMeia    Float
+  tipo         String           // 'Inteira' ou 'Meia'
+  valorPago    Float
+  poltrona     Int?             // numero da poltrona escolhida (opcional)
+  sessaoId     Int
+  sessao       Sessao           @relation(fields: [sessaoId], references: [id])
+  usuarioId    Int
+  usuario      Usuario          @relation(fields: [usuarioId], references: [id])
+  pedidos      PedidoIngresso[]
+}
+
+model LancheCombo {
+  id            Int     @id @default(autoincrement())
+  nome          String
+  descricao     String
+  tipo          String  @default("Lanche") // 'Lanche' | 'Combo'
+  valorUnitario Float
+  subtotal      Float
+  pedidos       PedidoLanche[]
+}
+
+model Pedido {
+  id         Int              @id @default(autoincrement())
+  qtdMeia    Int
+  valorTotal Float
+  dataHora   DateTime         @default(now())
+  usuarioId  Int
+  usuario    Usuario          @relation(fields: [usuarioId], references: [id])
+  ingressos  PedidoIngresso[]
+  lanches    PedidoLanche[]
+}
+
+model PedidoIngresso {
+  pedidoId   Int
+  ingressoId Int
+  pedido     Pedido   @relation(fields: [pedidoId], references: [id])
+  ingresso   Ingresso @relation(fields: [ingressoId], references: [id])
+  @@id([pedidoId, ingressoId])
+}
+
+model PedidoLanche {
+  pedidoId   Int
+  lancheId   Int
+  quantidade Int         @default(1)
+  pedido     Pedido      @relation(fields: [pedidoId], references: [id])
+  lanche     LancheCombo @relation(fields: [lancheId], references: [id])
+  @@id([pedidoId, lancheId])
+}
