@@ -1,15 +1,15 @@
-# Cinema API
+# cinema-api
 
 API REST para gerenciamento de cinema — filmes, salas, sessões, ingressos, lanches e pedidos — com autenticação JWT e controle de acesso por perfil.
 
 **Stack:** NestJS · TypeScript · Prisma · PostgreSQL · Passport JWT
 
-> Este projeto faz parte de um monorepo. O frontend React está em `../frontend/` — consulte o [README do frontend](../frontend/README.md) para instruções de execução da interface.
+> Parte do monorepo. Frontend web em `../cinema-fornt/` · App mobile em `../cinema-mobile/`.
 
 ## Requisitos
 
 - Node.js >= 18
-- PostgreSQL rodando localmente (ou via Docker)
+- PostgreSQL rodando localmente
 
 ## Configuração
 
@@ -18,7 +18,7 @@ API REST para gerenciamento de cinema — filmes, salas, sessões, ingressos, la
    npm install
    ```
 
-2. Crie o arquivo `.env` na raiz do projeto:
+2. Crie o arquivo `.env` na raiz:
    ```env
    DATABASE_URL="postgresql://postgres:postgres@localhost:5432/cinema?schema=public"
    JWT_SECRET="sua-chave-secreta-aqui"
@@ -30,43 +30,27 @@ API REST para gerenciamento de cinema — filmes, salas, sessões, ingressos, la
    npx prisma generate
    ```
 
-4. Inicie o servidor:
+4. (Opcional) Popule o banco com dados de teste:
+   ```bash
+   npx ts-node --transpile-only prisma/seed.ts
+   ```
+
+5. Inicie o servidor:
    ```bash
    npm run start:dev
    ```
 
-A API ficará disponível em `http://localhost:3000` e a documentação Swagger em `http://localhost:3000/api`.
+A API fica disponível em `http://localhost:3000` e o Swagger em `http://localhost:3000/api`.
 
 ## Scripts
 
 | Comando | Descrição |
 |---|---|
-| `npm run start:dev` | Inicia em modo watch (desenvolvimento) |
+| `npm run start:dev` | Modo watch (desenvolvimento) |
 | `npm run build` | Compila para `dist/` |
 | `npm run start:prod` | Executa o build de produção |
 | `npm run test` | Testes unitários |
-| `npm run test:e2e` | Testes end-to-end |
 | `npm run lint` | Lint com auto-fix |
-
-## Autenticação
-
-A API usa JWT (Bearer Token). O fluxo básico:
-
-1. **Registrar** um usuário: `POST /auth/register`
-2. **Fazer login**: `POST /auth/login` — retorna `access_token`
-3. **Usar o token** no header de todas as rotas protegidas:
-   ```
-   Authorization: Bearer <access_token>
-   ```
-
-No Swagger (`/api`), clique em **Authorize** e cole o token para testar os endpoints protegidos.
-
-### Perfis de acesso (roles)
-
-| Role | Descrição |
-|---|---|
-| `CLIENTE` | Usuário padrão — visualiza catálogo e realiza pedidos |
-| `FUNCIONARIO` | Gerencia todo o catálogo (filmes, salas, sessões, etc.) |
 
 ## Endpoints
 
@@ -76,29 +60,33 @@ No Swagger (`/api`), clique em **Authorize** e cole o token para testar os endpo
 |---|---|---|
 | `POST` | `/auth/register` | Registrar novo usuário |
 | `POST` | `/auth/login` | Autenticar e obter JWT |
+| `POST` | `/auth/forgot-password` | Solicitar token de redefinição de senha |
+| `POST` | `/auth/reset-password` | Redefinir senha com token |
 
-### Catálogo (controle de acesso por rota)
+### Catálogo
 
-| Recurso | GET (lista/detalhe) | POST | PATCH / DELETE |
+| Recurso | GET | POST | PATCH / DELETE |
 |---|---|---|---|
 | Gêneros | Público | FUNCIONARIO | FUNCIONARIO |
 | Filmes | Público | FUNCIONARIO | FUNCIONARIO |
 | Sessões | Público | FUNCIONARIO | FUNCIONARIO |
+| `GET /sessoes/:id/assentos` | Público | — | — |
 | Salas | Autenticado | FUNCIONARIO | FUNCIONARIO |
 | Lanches/Combos | Autenticado | FUNCIONARIO | FUNCIONARIO |
 | Ingressos | Autenticado | CLIENTE | — |
 | Pedidos | Autenticado | CLIENTE | — |
 
-Documentação interativa completa disponível via Swagger em `/api`.
+### Perfis de acesso
+
+| Role | Descrição |
+|---|---|
+| `CLIENTE` | Visualiza catálogo e realiza compras |
+| `FUNCIONARIO` | Gerencia todo o catálogo |
 
 ## Banco de dados
 
-Para visualizar e editar os dados diretamente:
 ```bash
-npx prisma studio
-```
-
-Para criar uma nova migration após alterar o schema:
-```bash
-npx prisma migrate dev --name nome-da-migration
+npx prisma studio          # Interface visual para os dados
+npx prisma migrate dev     # Aplica novas migrations
+npx prisma generate        # Regenera o client após mudanças no schema
 ```
